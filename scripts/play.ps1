@@ -2,6 +2,9 @@
 #   scripts\play.ps1 -Exe <path of your own copy's executable>
 # -Safe         without the newer, faster ways (the first thing to try when something is wrong)
 # -RayTracing   the title's own ray-traced indirect light: lit interiors, about a third slower
+# -LowSpec      for 32 GB of RAM and an 8 GB card (docs/low-spec.md): the Series S profile,
+#               renderer patches 1-7 on, memory budgets of a smaller PC, fewer VRAM blocks made ahead
+# -Console      series-x (the default) or series-s; -LowSpec picks series-s unless this is given
 # -Build        target\diag (the default, the build all measurements are of) or target\release
 # -More         other settings: -More @{VICTORY_PANEL='1'}
 # Run it from a normal window, not as administrator: the driver then keeps its shader cache elsewhere.
@@ -9,6 +12,8 @@ param(
     [Parameter(Mandatory)][string]$Exe,
     [switch]$Safe,
     [switch]$RayTracing,
+    [switch]$LowSpec,
+    [ValidateSet('', 'series-x', 'series-s')][string]$Console = '',
     [ValidateSet('diag', 'release')][string]$Build = 'diag',
     [hashtable]$More = @{}
 )
@@ -23,6 +28,18 @@ if ($Safe) {
 } else {
     $settings.VICTORY_THIN = '1'; $settings.VICTORY_JOIN_PARTS = '8'; $settings.VICTORY_UPLOAD_AHEAD = '1'
 }
+if ($LowSpec) {
+    # The renderer patches the README's measurements are of (all off by default).
+    $settings.VICTORY_PORT_CONSTANTS = '1'; $settings.VICTORY_PORT_DESCRIPTORS = '1'; $settings.VICTORY_PORT_CBV = '1'
+    $settings.VICTORY_PORT_GUARD = '1'; $settings.VICTORY_PORT_JOURNAL = '1'
+    # Host-memory budgets; with 32 GB of RAM or less they are those of a smaller PC.
+    $settings.VICTORY_RESIDENCY = '1'
+    # 6 blocks (384 MiB) of textures made ahead instead of 12 (768 MiB). 0 is not safe (device losses).
+    $settings.VICTORY_RIPE_BLOCKS = '6'
+    if ($RayTracing) { Write-Host 'Ray tracing on an 8 GB card: expect well under 10 fps and running out of VRAM.' }
+    if (-not $Console) { $Console = 'series-s' }
+}
+if (-not $Console) { $Console = 'series-x' }
 if ($RayTracing) { $settings.VICTORY_BVH_BUILDER = '1' }
 foreach ($k in $More.Keys) { $settings[$k] = $More[$k] }
 
@@ -42,4 +59,4 @@ if ($discarded) {
 }
 $Exe = (Resolve-Path $Exe).Path
 Push-Location (Join-Path $PSScriptRoot '..')   # victory.toml is looked for here
-try { & $victory run $Exe --execute } finally { Pop-Location }
+try { & $victory run $Exe --execute --console $Console } finally { Pop-Location }

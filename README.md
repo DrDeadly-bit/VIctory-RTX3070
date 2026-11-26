@@ -105,6 +105,9 @@ cargo build --locked --profile diag -p victory --features diagnostics
 scripts\play.ps1 -Exe <path of your copy's executable>
 ```
 
+On 32 GB of RAM and an 8 GB card, add `-LowSpec`: see
+[docs/low-spec.md](docs/low-spec.md) (not yet measured on such a PC).
+
 `scripts\play.ps1 -Safe` leaves out the newest, faster ways; try it first when
 something is wrong. `-RayTracing` turns the title's ray-traced indirect light on.
 
